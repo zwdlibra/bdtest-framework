@@ -1,0 +1,136 @@
+# LinuxSwitch.itcl --
+#
+# Copyright (c) 1994-2025 Shanghai Baud Data Communication Co., Ltd.
+
+::itcl::class LinuxSwitch {
+    inherit Switch
+
+    constructor {session} {
+        Switch::constructor $session
+    } {
+    }
+
+    protected method _login {session_var {timeout 10}} {
+        upvar 1 \
+            ${session_var}(username) username \
+            ${session_var}(password) password
+
+        expect_after {
+            timeout {return -code error "login timed out"}
+            eof     {return -code error "login failed"}
+        }
+        expect {
+            -re "login: $" {
+                exp_send -- "$username\r"
+                exp_continue -continue_timer
+            }
+            -re "\[Pp]assword: " {
+                exp_send -- "$password\r"
+                exp_continue -continue_timer
+            }
+            "(config*)#" {
+                exp_send "\x1A"
+                exp_continue
+            } ;# configuration mode
+            "#" {
+                return
+            } ;# privilege mode
+            -re ">$" {
+                exp_send "enable\r"
+                exp_continue
+            } ;# user mode
+        }
+    }
+
+    protected method _normalize_command {command} {
+        # (?: ... )+  -> 合并粘连片段为一个单词
+        # [^"\s]+     -> 匹配非引号非空白字符
+        # "[^"]*"     -> 匹配双引号字符串
+        return [join [regexp -all -inline {(?:[^"\s]+|"[^"]*")+} $command] " "]
+    }
+
+    protected method _execute_command_impl {
+        command
+        {prompt "#"}
+        {timeout 10}
+        {interaction_lambda {}}
+    } {
+        switch -glob -- $command {
+            "ping *" {
+                set timeout 30
+                set interaction_lambda [lambda {spawn_id command prompt timeout} {
+                    set command_echo [regesc [string range $command end-49 end]]
+                    set output ""
+                    exp_send -- $command
+                    expect -re "$command_echo$" {append output $command}
+                    exp_send "\r"
+                    expect {
+                        timeout {exp_send "\x03"}
+                        -notransfer $prompt
+                    }
+                    expect $prompt {append output $expect_out(buffer)}
+                    return $output
+                }]
+            }
+            "more *" -
+            "show *" {
+                set timeout 30
+                set interaction_lambda [lambda {spawn_id command prompt timeout} {
+                    set command_echo [regesc [string range $command end-49 end]]
+                    set output ""
+                    exp_send -- $command
+                    expect -re "$command_echo$" {append output $command}
+                    exp_send "\r"
+                    expect {
+                        full_buffer {
+                            append output $expect_out(buffer)
+                            exp_continue
+                        }
+                        " --more-- " {
+                            append output $expect_out(buffer)
+                            exp_send " "
+                            exp_continue
+                        }
+                        -re "$prompt$" {append output $expect_out(buffer)}
+                    }
+                    set output [string map {" --more--           " ""} $output]
+
+                    switch -glob -- $command {
+                        "show mac address-table" -
+                        "show mac address-table *" {
+                            set output [regsub -all -line \
+                                {^(\d{1,4})((?:[0-9a-f]{2}:){5}[0-9a-f]{2})} \
+                                $output \
+                                {[format "%-8d%-24s" \1 \2]}]
+                            return [subst $output]
+                        }
+                    }
+                    return $output
+                }]
+            }
+            "through-pass slot *" {
+                set interaction_lambda [lambda {spawn_id command prompt timeout} {
+                    set command_echo [regesc [string range $command end-49 end]]
+                    set output ""
+                    exp_send -- $command
+                    expect -re "$command_echo$" {append output $command}
+                    exp_send "\r"
+                    expect {
+                        ">" {
+                            append output $expect_out(buffer)
+                            exp_send "enable\r"
+                            exp_continue
+                        }
+                        $prompt {append output $expect_out(buffer)}
+                    }
+                    return $output
+                }]
+            }
+            "through-pass-exit" {
+                set command "quit"
+            }
+        }
+
+        return [Switch::_execute_command_impl $command $prompt $timeout $interaction_lambda]
+    }
+}

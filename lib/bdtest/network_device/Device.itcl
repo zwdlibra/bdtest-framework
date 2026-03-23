@@ -1,0 +1,232 @@
+# Device.itcl --
+#
+# Copyright (c) 1994-2025 Shanghai Baud Data Communication Co., Ltd.
+
+::itcl::class Device {
+
+    public variable exp_diag    0   ;# control internal diagnostics
+    public variable log_user    0   ;# control output to screen
+    public variable log_file    NUL ;# control output saving to file
+
+    protected variable spawn_id ""  ;# currently spawned process
+
+    private variable __session
+
+    constructor {session} {
+        array set __session $session
+    }
+
+    public method close {} {
+        disconnect
+        ::itcl::delete object $this
+    }
+
+    public method connect {} {
+        if {[is_connected]} then {
+            return
+        }
+
+        __enable_logging
+        try {
+            __open_connection __session
+            _login __session
+        } trap {} {result options} {
+            __handle_error $result $options
+        } finally {
+            __disable_logging
+        }
+    }
+
+    private method __open_connection {session_var {timeout 30}} {
+        upvar 1 \
+            ${session_var}(protocol) protocol \
+            ${session_var}(host) host \
+            ${session_var}(port) port
+
+        switch -exact -- $protocol {
+            console -
+            telnet {
+                set argv [list telnet $host $port]
+                set login_prompt "login: |Username: |\[>#]"
+            }
+            ssh {
+                upvar 1 ${session_var}(username) username
+                set argv [list ssh \
+                    -o ServerAliveInterval=60 \
+                    -o StrictHostKeyChecking=no \
+                    -p $port \
+                    $username@$host]
+                set login_prompt "\[Pp]assword: "
+            }
+        }
+
+        exp_spawn {*}$argv
+
+        expect_after {
+            timeout {return -code error "connection timed out"}
+            eof     {return -code error "connection failed"}
+        }
+        if {$protocol eq "console"} then {
+            expect -timeout 3 timeout {exp_send "\r"}
+        }
+        expect -notransfer -re $login_prompt
+    }
+
+    protected method _login {session_var {timeout 10}} {
+        return -code error "not implemented"
+    }
+
+    public method execute_command {command args} {
+        if {![is_connected]} then {
+            return -code error "connection closed"
+        }
+
+        set command [_normalize_command $command]
+
+        __enable_logging
+        try {
+            set output [_execute_command_impl $command]
+        } trap {} {result options} {
+            __handle_error $result $options
+        } finally {
+            __disable_logging
+        }
+
+        return [_sanitize_output $output $args]
+    }
+
+    protected method _normalize_command {command} {
+        return [string trim $command]
+    }
+
+    protected method _execute_command_impl {
+        command
+        {prompt "#"}
+        {timeout 10}
+        {interaction_lambda {}}
+    } {
+        if {$interaction_lambda eq {}} then {
+            set interaction_lambda [lambda {spawn_id command prompt timeout} {
+                set command_echo [regesc [string range $command end-49 end]]
+                set output ""
+                exp_send -- $command
+                expect -re "$command_echo$" {append output $command}
+                exp_send "\r"
+                expect $prompt {append output $expect_out(buffer)}
+                return $output
+            }]
+        }
+
+        expect_after {
+            timeout {
+                if {$output eq ""} then {
+                    exp_send "\r"
+                    return -code error "command timed out"
+                }
+                expect "*"
+                append output $expect_out(buffer)
+            }
+            eof {return -code error "connection closed"}
+        }
+
+        return [apply $interaction_lambda $spawn_id $command $prompt $timeout]
+    }
+
+    protected method _sanitize_output {output options} {
+        set options [dict merge {-strip_command 1 -strip_prompt 1} $options]
+
+        if {[dict get $options -strip_command]} then {
+            set output [string range $output [string first "\n" $output]+1 end]
+        }
+        if {[dict get $options -strip_prompt]} then {
+            set output [string range $output 0 [string last "\n" $output]-1]
+        }
+        return $output
+    }
+
+    public method eval {script} {
+        if {![is_connected]} then {
+            return -code error "connection closed"
+        }
+
+        __enable_logging
+        try {
+            upvar 1 spawn_id spawn_id_local
+            set spawn_id_local $spawn_id
+            uplevel 1 "expect_after\n$script"
+        } trap {} {result options} {
+            __handle_error $result $options
+        } finally {
+            unset -nocomplain spawn_id_local
+            __disable_logging
+        }
+    }
+
+    public method disconnect {} {
+        if {![is_connected]} then {
+            return
+        }
+
+        __enable_logging
+        __close_connection
+        __disable_logging
+    }
+
+    private method __close_connection {{closed 0}} {
+        if {!$closed} then {
+            expect_after
+            expect -timeout 0 eof {} timeout exp_close
+        }
+        exp_wait -nowait
+        set spawn_id ""
+    }
+
+    public method is_connected {} {
+        return [expr {$spawn_id ne ""}]
+    }
+
+    private method __enable_logging {} {
+        if {$exp_diag} then {
+            exp_log_user 0
+            exp_internal -f $log_file $log_user
+        } else {
+            exp_log_user $log_user
+            exp_log_file -a $log_file
+        }
+    }
+
+    private method __disable_logging {} {
+        exp_log_user 0
+        exp_internal 0
+        exp_log_file
+    }
+
+    private method __handle_error {result options} {
+        switch -exact -- $result \
+            "write(spawn_id=]: broken pipe" {
+                __close_connection 0
+                set result "connection closed"
+            } \
+            "send: spawn id $spawn_id not open" - \
+            "expect: spawn id $spawn_id not open" - \
+            "spawn_id: spawn id $spawn_id not open" {
+                __close_connection 1
+                set result "connection closed"
+            } \
+            "can not find channel named \"$spawn_id\"" {
+                set spawn_id ""
+                set result "connection closed"
+            } \
+            "connection timed out" - \
+            "login timed out" {
+                __close_connection 0
+            } \
+            "connection closed" - \
+            "connection failed" - \
+            "login failed" {
+                __close_connection 1
+            }
+
+        return -options [dict incr options -level 2] $result
+    }
+}

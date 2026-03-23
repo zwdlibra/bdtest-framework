@@ -1,0 +1,53 @@
+# VxWorksSwitch.itcl --
+#
+# Copyright (c) 1994-2025 Shanghai Baud Data Communication Co., Ltd.
+
+::itcl::class VxWorksSwitch {
+    inherit Switch
+
+    constructor {session} {
+        Switch::constructor $session
+    } {
+    }
+
+    protected method _login {session_var {timeout 10}} {
+        upvar 1 \
+            ${session_var}(username) username \
+            ${session_var}(password) password
+
+        expect_after {
+            timeout {return -code error "login timed out"}
+            eof     {return -code error "login failed"}
+        }
+        expect {
+            "Username: " {
+                exp_send -- "$username\r"
+                exp_continue -continue_timer
+            }
+            "Password: " {
+                exp_send -- "$password\r"
+                exp_continue -continue_timer
+            }
+            "_config*#" {
+                exp_send "\x1A"
+                exp_continue
+            } ;# configuration mode
+            "#" {
+                return
+            } ;# privilege mode
+            ">" {
+                exp_send "enable\r"
+                exp_continue
+            } ;# user mode
+        }
+    }
+
+    protected method _execute_command_impl {
+        command
+        {prompt "#"}
+        {timeout 10}
+        {interaction_lambda {}}
+    } {
+        return [Switch::_execute_command_impl $command $prompt $timeout $interaction_lambda]
+    }
+}

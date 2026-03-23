@@ -1,0 +1,48 @@
+# Switch.itcl --
+#
+# Copyright (c) 1994-2025 Shanghai Baud Data Communication Co., Ltd.
+
+::itcl::class Switch {
+    inherit Device
+
+    constructor {session} {
+        Device::constructor $session
+    } {
+    }
+
+    protected method _execute_command_impl {
+        command
+        {prompt "#"}
+        {timeout 10}
+        {interaction_lambda {}}
+    } {
+        switch -glob -- $command {
+            "date" -
+            "date *" {
+                set interaction_lambda [lambda {spawn_id command prompt timeout} {
+                    lassign $command _ date time
+                    set output ""
+                    exp_send "date"
+                    expect -re "date$" {append output "date"}
+                    exp_send "\r"
+                    expect {
+                        "Enter the new date(yyyy-mm-dd):" {
+                            append output $expect_out(buffer)
+                            exp_send -- "$date\r"
+                            exp_continue
+                        }
+                        "Enter the new time(hh:mm:ss):" {
+                            append output $expect_out(buffer)
+                            exp_send -- "$time\r"
+                            exp_continue
+                        }
+                        $prompt {append output $expect_out(buffer)}
+                    }
+                    return $output
+                }]
+            }
+        }
+
+        return [Device::_execute_command_impl $command $prompt $timeout $interaction_lambda]
+    }
+}
