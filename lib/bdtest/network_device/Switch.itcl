@@ -14,12 +14,12 @@
         command
         {prompt "#"}
         {timeout 10}
-        {interaction_lambda {}}
+        {command_handler {}}
     } {
         switch -glob -- $command {
             "date" -
             "date *" {
-                set interaction_lambda [lambda {spawn_id command prompt timeout} {
+                set command_handler [lambda {spawn_id command prompt timeout} {
                     lassign $command _ date time
                     set output ""
                     exp_send "date"
@@ -43,6 +43,6 @@
             }
         }
 
-        return [Device::_execute_command_impl $command $prompt $timeout $interaction_lambda]
+        return [Device::_execute_command_impl $command $prompt $timeout $command_handler]
     }
 }

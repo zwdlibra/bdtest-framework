@@ -53,12 +53,12 @@
         command
         {prompt "#"}
         {timeout 10}
-        {interaction_lambda {}}
+        {command_handler {}}
     } {
         switch -glob -- $command {
             "ping *" {
                 set timeout 30
-                set interaction_lambda [lambda {spawn_id command prompt timeout} {
+                set command_handler [lambda {spawn_id command prompt timeout} {
                     set command_echo [regesc [string range $command end-49 end]]
                     set output ""
                     exp_send -- $command
@@ -75,7 +75,7 @@
             "more *" -
             "show *" {
                 set timeout 30
-                set interaction_lambda [lambda {spawn_id command prompt timeout} {
+                set command_handler [lambda {spawn_id command prompt timeout} {
                     set command_echo [regesc [string range $command end-49 end]]
                     set output ""
                     exp_send -- $command
@@ -109,7 +109,7 @@
                 }]
             }
             "through-pass slot *" {
-                set interaction_lambda [lambda {spawn_id command prompt timeout} {
+                set command_handler [lambda {spawn_id command prompt timeout} {
                     set command_echo [regesc [string range $command end-49 end]]
                     set output ""
                     exp_send -- $command
@@ -131,6 +131,6 @@
             }
         }
 
-        return [Switch::_execute_command_impl $command $prompt $timeout $interaction_lambda]
+        return [Switch::_execute_command_impl $command $prompt $timeout $command_handler]
     }
 }

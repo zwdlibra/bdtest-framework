@@ -26,14 +26,14 @@
             return
         }
 
-        __enable_logging
+        __enable_exp_logging
         try {
             __open_connection __session
             _login __session
         } trap {} {result options} {
             __handle_error $result $options
         } finally {
-            __disable_logging
+            __disable_exp_logging
         }
     }
 
@@ -83,13 +83,13 @@
 
         set command [_normalize_command $command]
 
-        __enable_logging
+        __enable_exp_logging
         try {
             set output [_execute_command_impl $command]
         } trap {} {result options} {
             __handle_error $result $options
         } finally {
-            __disable_logging
+            __disable_exp_logging
         }
 
         return [_sanitize_output $output $args]
@@ -103,10 +103,10 @@
         command
         {prompt "#"}
         {timeout 10}
-        {interaction_lambda {}}
+        {command_handler {}}
     } {
-        if {$interaction_lambda eq {}} then {
-            set interaction_lambda [lambda {spawn_id command prompt timeout} {
+        if {$command_handler eq {}} then {
+            set command_handler [lambda {spawn_id command prompt timeout} {
                 set command_echo [regesc [string range $command end-49 end]]
                 set output ""
                 exp_send -- $command
@@ -129,7 +129,7 @@
             eof {return -code error "connection closed"}
         }
 
-        return [apply $interaction_lambda $spawn_id $command $prompt $timeout]
+        return [apply $command_handler $spawn_id $command $prompt $timeout]
     }
 
     protected method _sanitize_output {output options} {
@@ -149,7 +149,7 @@
             return -code error "connection closed"
         }
 
-        __enable_logging
+        __enable_exp_logging
         try {
             upvar 1 spawn_id spawn_id_local
             set spawn_id_local $spawn_id
@@ -158,7 +158,7 @@
             __handle_error $result $options
         } finally {
             unset -nocomplain spawn_id_local
-            __disable_logging
+            __disable_exp_logging
         }
     }
 
@@ -167,9 +167,9 @@
             return
         }
 
-        __enable_logging
+        __enable_exp_logging
         __close_connection
-        __disable_logging
+        __disable_exp_logging
     }
 
     private method __close_connection {{closed 0}} {
@@ -185,7 +185,7 @@
         return [expr {$spawn_id ne ""}]
     }
 
-    private method __enable_logging {} {
+    private method __enable_exp_logging {} {
         if {$exp_diag} then {
             exp_log_user 0
             exp_internal -f $log_file $log_user
@@ -195,7 +195,7 @@
         }
     }
 
-    private method __disable_logging {} {
+    private method __disable_exp_logging {} {
         exp_log_user 0
         exp_internal 0
         exp_log_file
@@ -228,5 +228,12 @@
             }
 
         return -options [dict incr options -level 2] $result
+    }
+
+    protected method _log {level message args} {
+        variable ::bdtest::network_device::logger
+
+        set message "\[$__session(host):$__session(port)] $message"
+        ${logger}::$level $message {*}$args
     }
 }

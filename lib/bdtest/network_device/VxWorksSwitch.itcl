@@ -46,8 +46,8 @@
         command
         {prompt "#"}
         {timeout 10}
-        {interaction_lambda {}}
+        {command_handler {}}
     } {
-        return [Switch::_execute_command_impl $command $prompt $timeout $interaction_lambda]
+        return [Switch::_execute_command_impl $command $prompt $timeout $command_handler]
     }
 }
