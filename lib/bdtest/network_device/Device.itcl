@@ -30,7 +30,7 @@
         try {
             __open_connection __session
             _login __session
-        } trap {} {result options} {
+        } on error {result options} {
             __handle_error $result $options
         } finally {
             __disable_exp_logging
@@ -86,7 +86,7 @@
         __enable_exp_logging
         try {
             set output [_execute_command_impl $command]
-        } trap {} {result options} {
+        } on error {result options} {
             __handle_error $result $options
         } finally {
             __disable_exp_logging
@@ -154,7 +154,7 @@
             upvar 1 spawn_id spawn_id_local
             set spawn_id_local $spawn_id
             uplevel 1 "expect_after\n$script"
-        } trap {} {result options} {
+        } on error {result options} {
             __handle_error $result $options
         } finally {
             unset -nocomplain spawn_id_local

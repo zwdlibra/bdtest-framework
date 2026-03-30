@@ -11,8 +11,6 @@ package require logger
 
 namespace eval bdtest::network_device {
 
-    variable logger [::logger::init bdtest::network_device]
-
     variable dir [file dirname [info script]]
     source [file join $dir Device.itcl]
     source [file join $dir Router.itcl]
@@ -20,6 +18,8 @@ namespace eval bdtest::network_device {
     source [file join $dir LinuxRouter.itcl]
     source [file join $dir LinuxSwitch.itcl]
     source [file join $dir VxWorksSwitch.itcl]
+
+    variable logger [::logger::init bdtest::network_device]
 
     variable ALLOWED_CLASS_NAMES {
         LinuxRouter
@@ -40,13 +40,14 @@ namespace eval bdtest::network_device {
         set obj_name [expr {$ns eq "::" ? "::#auto" : "${ns}::#auto"}]
         set device [$class_name $obj_name $session]
 
-        if {[catch {
+        try {
             $device configure {*}$args
             $device connect
-        } result options]} then {
+        } on error {result options} {
             ::itcl::delete object $device
             return -options $options $result
         }
+
         return [namespace tail $device]
     }
 
