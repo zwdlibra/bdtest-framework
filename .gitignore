@@ -1,2 +1,4 @@
-*.code-workspace
+.clinerules/
 .vscode/
+.clineignore
+*.code-workspace
