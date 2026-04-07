@@ -7,25 +7,24 @@ package require try
 }
 package require Expect
 package require Itcl
-package require logger
+package require logging
 
-namespace eval bdtest::network_device {
+namespace eval ::bdtest::network_device {
 
-    variable dir [file dirname [info script]]
-    source [file join $dir Device.itcl]
-    source [file join $dir Router.itcl]
-    source [file join $dir Switch.itcl]
-    source [file join $dir LinuxRouter.itcl]
-    source [file join $dir LinuxSwitch.itcl]
-    source [file join $dir VxWorksSwitch.itcl]
-
-    variable logger [::logger::init bdtest::network_device]
+    include Device.itcl
+    include Router.itcl
+    include Switch.itcl
+    include LinuxRouter.itcl
+    include LinuxSwitch.itcl
+    include VxWorksSwitch.itcl
 
     variable ALLOWED_CLASS_NAMES {
         LinuxRouter
         LinuxSwitch
         VxWorksSwitch
     }
+
+    variable logger [::logging::get_logger bdtest::network_device]
 
     proc connect {class_name config args} {
         variable ALLOWED_CLASS_NAMES
@@ -34,11 +33,15 @@ namespace eval bdtest::network_device {
             return -code error "invalid class name \"$class_name\":\
                 must be one of [join $ALLOWED_CLASS_NAMES ", "]"
         }
+
         set session [_create_session $config]
 
         set ns [uplevel 1 [list namespace current]]
-        set obj_name [expr {$ns eq "::" ? "::#auto" : "${ns}::#auto"}]
-        set device [$class_name $obj_name $session]
+        if {$ns eq "::"} then {
+            set device [$class_name ::#auto $session]
+        } else {
+            set device [$class_name ${ns}::#auto $session]
+        }
 
         try {
             $device configure {*}$args

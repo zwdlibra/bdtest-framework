@@ -13,5 +13,6 @@ set auto_index(::array_utils::to_string) [list source [file join $dir array_util
 set auto_index(::array_utils::values) [list source [file join $dir array_utils.tcl]]
 set auto_index(::array_utils::walk) [list source [file join $dir array_utils.tcl]]
 set auto_index(array_utils) [list source [file join $dir array_utils.tcl]]
+set auto_index(include) [list source [file join $dir include.tcl]]
 set auto_index(lambda) [list source [file join $dir lambda.tcl]]
 set auto_index(regesc) [list source [file join $dir regesc.tcl]]

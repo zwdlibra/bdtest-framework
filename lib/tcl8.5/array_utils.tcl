@@ -22,6 +22,7 @@ namespace eval array_utils {
                 dict set result $name $value
             }
         }
+
         return $result
     }
 
@@ -41,6 +42,7 @@ namespace eval array_utils {
         foreach {name value} [array get array] {
             dict set result $name [uplevel 1 $script]
         }
+
         return $result
     }
 
@@ -51,9 +53,9 @@ namespace eval array_utils {
             if {![array exists array]} then {
                 return -code error "\"$array_name\" isn't an array"
             }
-
             set result [dict merge $result [array get array]]
         }
+
         return $result
     }
 
@@ -82,6 +84,7 @@ namespace eval array_utils {
         foreach name $names {
             append result [format "%-*s = %s\n" $maxl ${array_name}($name) $array($name)]
         }
+
         return [string range $result 0 end-1]
     }
 
@@ -115,6 +118,7 @@ namespace eval array_utils {
                 lappend result $array($name)
             }
         }
+
         return $result
     }
 
