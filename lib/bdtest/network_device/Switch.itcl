@@ -23,7 +23,7 @@
                     lassign $command _ date time
                     set output ""
                     exp_send "date"
-                    expect -re "date$" {append output "date"}
+                    expect -re "date$" { append output "date" }
                     exp_send "\r"
                     expect {
                         "Enter the new date(yyyy-mm-dd):" {
@@ -36,7 +36,7 @@
                             exp_send -- "$time\r"
                             exp_continue
                         }
-                        $prompt {append output $expect_out(buffer)}
+                        $prompt { append output $expect_out(buffer) }
                     }
                     return $output
                 }]

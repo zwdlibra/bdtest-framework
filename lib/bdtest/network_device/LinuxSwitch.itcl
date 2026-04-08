@@ -16,8 +16,8 @@
             ${session_var}(password) password
 
         expect_after {
-            timeout {return -code error "login timed out"}
-            eof     {return -code error "login failed"}
+            timeout { return -code error "login timed out" }
+            eof { return -code error "login failed" }
         }
         expect {
             -re "login: $" {
@@ -62,13 +62,13 @@
                     set command_echo [regesc [string range $command end-49 end]]
                     set output ""
                     exp_send -- $command
-                    expect -re "$command_echo$" {append output $command}
+                    expect -re "$command_echo$" { append output $command }
                     exp_send "\r"
                     expect {
-                        timeout {exp_send "\x03"}
+                        timeout { exp_send "\x03" }
                         -notransfer $prompt
                     }
-                    expect $prompt {append output $expect_out(buffer)}
+                    expect $prompt { append output $expect_out(buffer) }
                     return $output
                 }]
             }
@@ -79,7 +79,7 @@
                     set command_echo [regesc [string range $command end-49 end]]
                     set output ""
                     exp_send -- $command
-                    expect -re "$command_echo$" {append output $command}
+                    expect -re "$command_echo$" { append output $command }
                     exp_send "\r"
                     expect {
                         full_buffer {
@@ -91,15 +91,15 @@
                             exp_send " "
                             exp_continue
                         }
-                        -re "$prompt$" {append output $expect_out(buffer)}
+                        -re "$prompt$" { append output $expect_out(buffer) }
                     }
-                    set output [string map {" --more--           " ""} $output]
 
+                    set output [string map {" --more--           " ""} $output]
                     switch -glob -- $command {
                         "show mac address-table" -
                         "show mac address-table *" {
                             set output [regsub -all -line \
-                                {^(\d{1,4})((?:[0-9a-f]{2}:){5}[0-9a-f]{2})} \
+                                {^(\d{1,4})\t?((?:[0-9a-f]{2}:){5}[0-9a-f]{2})\t?} \
                                 $output \
                                 {[format "%-8d%-24s" \1 \2]}]
                             return [subst $output]
@@ -113,7 +113,7 @@
                     set command_echo [regesc [string range $command end-49 end]]
                     set output ""
                     exp_send -- $command
-                    expect -re "$command_echo$" {append output $command}
+                    expect -re "$command_echo$" { append output $command }
                     exp_send "\r"
                     expect {
                         ">" {
@@ -121,7 +121,7 @@
                             exp_send "enable\r"
                             exp_continue
                         }
-                        $prompt {append output $expect_out(buffer)}
+                        $prompt { append output $expect_out(buffer) }
                     }
                     return $output
                 }]

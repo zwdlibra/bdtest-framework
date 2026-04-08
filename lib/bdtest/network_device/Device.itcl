@@ -65,12 +65,12 @@
         exp_spawn {*}$argv
 
         expect_after {
-            timeout {return -code error "connection timed out"}
-            eof     {return -code error "connection failed"}
+            timeout { return -code error "connection timed out" }
+            eof { return -code error "connection failed" }
         }
 
         if {$protocol eq "console"} then {
-            expect -timeout 3 timeout {exp_send "\r"}
+            expect -timeout 3 timeout { exp_send "\r" }
         }
         expect -notransfer -re $login_prompt
     }
@@ -113,9 +113,9 @@
                 set command_echo [regesc [string range $command end-49 end]]
                 set output ""
                 exp_send -- $command
-                expect -re "$command_echo$" {append output $command}
+                expect -re "$command_echo$" { append output $command }
                 exp_send "\r"
-                expect $prompt {append output $expect_out(buffer)}
+                expect $prompt { append output $expect_out(buffer) }
                 return $output
             }]
         }
@@ -129,7 +129,7 @@
                 expect "*"
                 append output $expect_out(buffer)
             }
-            eof {return -code error "connection closed"}
+            eof { return -code error "connection closed" }
         }
 
         return [apply $command_handler $spawn_id $command $prompt $timeout]
@@ -233,10 +233,5 @@
             }
 
         return -options [dict incr options -level 2] $result
-    }
-
-    protected method _log {level message args} {
-        set message "\[$__session(host):$__session(port)] $message"
-        ${logger}::$level $message {*}$args
     }
 }

@@ -3,7 +3,7 @@
 # Copyright (c) 1994-2025 Shanghai Baud Data Communication Co., Ltd.
 
 if {[package vcompare $tcl_version 8.6] < 0} then {
-package require try
+    package require try
 }
 package require Expect
 package require Itcl
@@ -11,12 +11,18 @@ package require logging
 
 namespace eval ::bdtest::network_device {
 
-    include Device.itcl
-    include Router.itcl
-    include Switch.itcl
-    include LinuxRouter.itcl
-    include LinuxSwitch.itcl
-    include VxWorksSwitch.itcl
+    proc __import__ {} {
+        set dir [file dirname [info script]]
+        source [file join $dir Device.itcl]
+        source [file join $dir Router.itcl]
+        source [file join $dir Switch.itcl]
+        source [file join $dir LinuxRouter.itcl]
+        source [file join $dir LinuxSwitch.itcl]
+        source [file join $dir VxWorksSwitch.itcl]
+
+        rename __import__ {}
+    }
+    __import__
 
     variable ALLOWED_CLASS_NAMES {
         LinuxRouter
