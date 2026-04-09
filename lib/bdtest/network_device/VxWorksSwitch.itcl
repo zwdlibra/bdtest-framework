@@ -5,6 +5,8 @@
 ::itcl::class VxWorksSwitch {
     inherit Switch
 
+    common __module__ [uplevel 1 [list namespace current]]
+
     constructor {session} {
         Switch::constructor $session
     } {
