@@ -11,18 +11,17 @@ package require logging
 
 namespace eval ::bdtest::network_device {
 
-    proc __import__ {} {
-        set dir [file dirname [info script]]
-        source [file join $dir Device.itcl]
-        source [file join $dir Router.itcl]
-        source [file join $dir Switch.itcl]
-        source [file join $dir LinuxRouter.itcl]
-        source [file join $dir LinuxSwitch.itcl]
-        source [file join $dir VxWorksSwitch.itcl]
+    variable __name__       bdtest::network_device
+    variable __version__    1.0
+    variable __file__       [info script]
+    variable __dir__        [file dirname $__file__]
 
-        rename __import__ {}
-    }
-    __import__
+    source [file join $__dir__ Device.itcl]
+    source [file join $__dir__ Router.itcl]
+    source [file join $__dir__ Switch.itcl]
+    source [file join $__dir__ LinuxRouter.itcl]
+    source [file join $__dir__ LinuxSwitch.itcl]
+    source [file join $__dir__ VxWorksSwitch.itcl]
 
     variable ALLOWED_CLASS_NAMES {
         LinuxRouter
@@ -30,7 +29,7 @@ namespace eval ::bdtest::network_device {
         VxWorksSwitch
     }
 
-    variable logger [::logging::get_logger bdtest::network_device]
+    variable logger [::logging::get_logger $__name__]
 
     proc connect {class_name config args} {
         variable ALLOWED_CLASS_NAMES
@@ -71,6 +70,6 @@ namespace eval ::bdtest::network_device {
         }
         ::itcl::delete object {*}$devices
     }
-}
 
-package provide bdtest::network_device 1.0
+    package provide $__name__ $__version__
+}

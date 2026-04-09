@@ -4,8 +4,6 @@
 
 ::itcl::class Device {
 
-    common logger [::logging::get_logger bdtest::network_device]
-
     public variable exp_diag    0   ;# control internal diagnostics
     public variable log_user    0   ;# control output to screen
     public variable log_file    NUL ;# control output saving to file
