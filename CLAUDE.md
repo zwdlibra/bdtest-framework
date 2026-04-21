@@ -1,73 +1,41 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+本项目是 Tcl 网络设备自动化测试框架，使用 Tcl 8.5 + Expect 进行设备交互，Itcl 实现面向对象设计。
 
-## Project Overview
-
-bdtest-framework is a Tcl-based automated testing framework for network devices (routers, switches). It uses Tcl 8.5 + Expect for interactive device communication and Itcl (incr Tcl) for object-oriented design.
-
-## Running Tests
+## 运行测试
 
 ```bash
-# Start Cygwin Bash environment (default build task)
-# Uses TCLLIBPATH set to lib/ directory
-
-# Run a single test script
-tclsh tests/test_show_version.tcl --protocol telnet --host 10.115.100.102 --port 23 --username admin --password admin
+tclsh tests/test_show_version.tcl -protocol telnet -host 10.115.100.102 -port 23 -username admin -password admin
 ```
 
-## Architecture
+## 核心 API
 
-### Package Structure
+| API | 说明 |
+|-----|------|
+| `bdtest::network_device::connect <设备类> <配置>` | 创建设备连接 |
+| `$device execute_command <命令>` | 执行命令 |
+| `$device close` | 断开连接 |
+| `bdtest::network_device::close_all` | 关闭所有连接 |
 
-- `lib/bdtest/network_device/` - Main framework code
-  - `Device.itcl` - Base class for all network devices
-  - `Router.itcl` / `Switch.itcl` - Intermediate device type classes
-  - `LinuxRouter.itcl` / `LinuxSwitch.itcl` / `VxWorksSwitch.itcl` - Device-specific implementations
-  - `__init__.tcl` - Package entry point, defines `connect` procedure
+**设备类**: `LinuxSwitch`, `LinuxRouter`, `VxWorksSwitch`
 
-### Class Hierarchy
+## 代码规范
 
-```
-Device (base class)
-├── Router
-│   └── LinuxRouter
-└── Switch
-    ├── LinuxSwitch
-    └── VxWorksSwitch
-```
+- 缩进：4 空格
+- 变量/过程：snake_case
+- 类名：PascalCase
+- 常量：UPPER_SNAKE_CASE
+- 手写代码默认不加注释；AI 生成代码带注释
 
-### Key APIs
+## 扩展框架
 
-- `bdtest::network_device::connect <class_name> <config>` - Creates and connects to a device
-- `$device execute_command <command>` - Executes a command on the device
-- `$device close` - Disconnects and cleans up
-- `bdtest::network_device::close_all` - Closes all connected devices
+新增设备类型需重写：`_login`、`_normalize_command`、`_execute_command_impl`
 
-### Logging
+## 重要约束
 
-The framework uses `logger` from tcllib for logging. The `_log` method on Device classes accepts levels: debug, info, warn, error, crit.
+- 不执行危险命令（rm -rf、sudo 等）
 
-## Code Style
+## 依赖
 
-- **Indentation**: 4 spaces (no tabs)
-- **Naming**: snake_case for variables/procedures, PascalCase for Itcl classes
-- **Constants**: UPPER_SNAKE_CASE
-- **Comments**: Default no comments; only add when user explicitly requests
-- **Magic numbers**: Must be avoided without explanation
-
-## External Dependencies
-
-Libraries in `lib/` are excluded from VS Code workspace (see `.vscode/settings.json`). These are loaded via `package require`:
-
-- `Expect 5.43` - Interactive expect
-- `Itcl 3.4` - Incr Tcl (object-oriented Tcl)
-- `logger` (tcllib) - Logging framework
-- `cmdline` (tcllib) - Command-line argument parsing
-
-## Important Constraints
-
-- **Do not create files** unless explicitly requested by user
-- **Prefer editing existing files** over creating new ones
-- **No git push/commit** - these are done manually
-- **No dangerous commands** (rm -rf, sudo, chmod 777, etc.)
+`lib/` 中的外部库通过 `package require` 加载，不在 IDE 中显示：
+- Expect 5.43、Itcl 3.4、logger (tcllib)、cmdline (tcllib)
