@@ -5,68 +5,68 @@
 namespace eval array_utils {
 
     proc filter {array_name args} {
-        if {[llength $args] != 2} then {
+        if {[llength $args] != 2} {
             return -code error "wrong # args: should be\
                 \"[lindex [info level 0] 0] array_name value_var filter_expression\""
         }
         lassign $args value_var filter_expression
 
         upvar 1 $array_name array $value_var value
-        if {![array exists array]} then {
+        if {![array exists array]} {
             return -code error "\"$array_name\" isn't an array"
         }
 
-        set result [dict create]
+        array set result {}
         foreach {name value} [array get array] {
-            if {[uplevel 1 [list expr $filter_expression]]} then {
-                dict set result $name $value
+            if {[uplevel 1 [list expr $filter_expression]]} {
+                set result($name) $value
             }
         }
 
-        return $result
+        return [array get result]
     }
 
     proc map {array_name args} {
-        if {[llength $args] != 2} then {
+        if {[llength $args] != 2} {
             return -code error "wrong # args: should be\
                 \"[lindex [info level 0] 0] array_name value_var script\""
         }
         lassign $args value_var script
 
         upvar 1 $array_name array $value_var value
-        if {![array exists array]} then {
+        if {![array exists array]} {
             return -code error "\"$array_name\" isn't an array"
         }
 
-        set result [dict create]
+        array set result {}
         foreach {name value} [array get array] {
-            dict set result $name [uplevel 1 $script]
+            set result($name) [uplevel 1 $script]
         }
 
-        return $result
+        return [array get result]
     }
 
     proc merge {array_name args} {
-        set result [dict create]
+        array set result {}
         foreach array_name [linsert $args 0 $array_name] {
             upvar 1 $array_name array
-            if {![array exists array]} then {
+            if {![array exists array]} {
                 return -code error "\"$array_name\" isn't an array"
             }
-            set result [dict merge $result [array get array]]
+            array set result [array get array]
         }
 
-        return $result
+        return [array get result]
     }
 
     proc to_string {array_name args} {
-        if {[llength $args] > 2} then {
+        if {[llength $args] > 2} {
             return -code error "wrong # args: should be\
                 \"[lindex [info level 0] 0] array_name ?mode? ?pattern?\""
         }
 
         upvar 1 $array_name array
-        if {![array exists array]} then {
+        if {![array exists array]} {
             return -code error "\"$array_name\" isn't an array"
         }
 
@@ -74,7 +74,7 @@ namespace eval array_utils {
         set names [lsort [array names array {*}$args]]
         foreach name $names {
             set l [string length $name]
-            if {$l > $maxl} then {
+            if {$l > $maxl} {
                 set maxl $l
             }
         }
@@ -89,12 +89,12 @@ namespace eval array_utils {
     }
 
     proc values {array_name args} {
-        if {[llength $args] > 2} then {
+        if {[llength $args] > 2} {
             return -code error "wrong # args: should be\
                 \"[lindex [info level 0] 0] array_name ?mode? ?pattern?\""
-        } elseif {[llength $args] == 2} then {
+        } elseif {[llength $args] == 2} {
             set mode [lindex $args 0]
-            if {$mode ni {-exact -glob -regexp}} then {
+            if {$mode ni {-exact -glob -regexp}} {
                 return -code error "bad option \"$mode\": must be -exact, -glob, or -regexp"
             }
             set pattern [lindex $args end]
@@ -104,7 +104,7 @@ namespace eval array_utils {
         }
 
         upvar 1 $array_name array
-        if {![array exists array]} then {
+        if {![array exists array]} {
             return -code error "\"$array_name\" isn't an array"
         }
 
@@ -114,7 +114,7 @@ namespace eval array_utils {
                 -exact  {string equal $pattern $array($name)}
                 -glob   {string match $pattern $array($name)}
                 -regexp {regexp $pattern $array($name)}
-            }]} then {
+            }]} {
                 lappend result $array($name)
             }
         }
@@ -123,24 +123,24 @@ namespace eval array_utils {
     }
 
     proc walk {array_name args} {
-        if {[llength $args] != 2} then {
+        if {[llength $args] != 2} {
             return -code error "wrong # args: should be\
                 \"[lindex [info level 0] 0] array_name {name_var value_var} script\""
         }
         lassign $args vars script
-        if {[llength $vars] != 2} then {
+        if {[llength $vars] != 2} {
             return -code error "must have exactly two variable names"
         }
         lassign $vars name_var value_var
 
         upvar 1 $array_name array $name_var name $value_var value
-        if {![array exists array]} then {
+        if {![array exists array]} {
             return -code error "\"$array_name\" isn't an array"
         }
 
         foreach {name value} [array get array] {
             uplevel 1 $script
-            if {[info exists value]} then {
+            if {[info exists value]} {
                 set array($name) $value
             } else {
                 unset array($name)
